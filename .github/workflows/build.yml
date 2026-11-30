@@ -1,0 +1,38 @@
+name: build
+on:
+  workflow_dispatch:
+    inputs:
+      ref:
+        description: branch or commit of the private source repo
+        required: false
+        default: master
+jobs:
+  build:
+    runs-on: macos-15
+    timeout-minutes: 40
+    steps:
+      - name: Fetch private source
+        env:
+          KXP_PAT: ${{ secrets.KXP_PAT }}
+        run: |
+          set -euo pipefail
+          git clone --depth 1 --branch "${{ inputs.ref }}" \
+            "https://x-access-token:${KXP_PAT}@github.com/2034200934/kxp-lpe.git" src
+          git -C src rev-parse HEAD
+          git -C src log -1 --pretty=%s
+      - name: Toolchain
+        run: |
+          sw_vers
+          xcodebuild -version
+          xcrun --sdk iphoneos --show-sdk-version
+      - name: Build KXP
+        run: bash src/scripts/build_kxp.sh
+      - name: Upload
+        uses: actions/upload-artifact@v4
+        with:
+          name: kxp-build
+          path: |
+            src/build/kxp/*.ipa
+            src/build/kxp/SHA256SUMS.txt
+          if-no-files-found: error
+          retention-days: 14
