@@ -8,8 +8,10 @@ on:
         default: master
 jobs:
   build:
-    runs-on: macos-15
-    timeout-minutes: 40
+    # macos-14 / macos-15 (arm64) never get scheduled for this account;
+    # macos-15-intel does. iOS builds cross-compile, so the host arch is moot.
+    runs-on: macos-15-intel
+    timeout-minutes: 45
     steps:
       - name: Fetch private source
         env:
@@ -23,6 +25,7 @@ jobs:
       - name: Toolchain
         run: |
           sw_vers
+          uname -m
           xcodebuild -version
           xcrun --sdk iphoneos --show-sdk-version
       - name: Build KXP
